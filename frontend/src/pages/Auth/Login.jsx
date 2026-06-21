@@ -1,10 +1,60 @@
 import React, { useState } from 'react';
-// Đã xóa Facebook và Github khỏi lucide-react để tránh lỗi
 import { Eye, EyeOff } from 'lucide-react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 
 const Login = () => {
+  const navigate = useNavigate();
+
+  // 1. Khởi tạo State lưu trữ dữ liệu
+  const [username, setUsername] = useState('');
+  const [password, setPassword] = useState('');
+  
+  // State quản lý UI
   const [showPassword, setShowPassword] = useState(false);
+  const [error, setError] = useState('');
+  const [isLoading, setIsLoading] = useState(false);
+
+  // 2. Hàm xử lý khi submit Form Login
+  const handleSubmit = async (e) => {
+    e.preventDefault(); // Ngăn trình duyệt reload lại trang
+    setError('');
+
+    if (!username || !password) {
+      setError('Please enter both username and password!');
+      return;
+    }
+
+    setIsLoading(true);
+
+    try {
+      // Gọi API Đăng nhập
+      const response = await fetch('http://localhost:5000/api/v1/auth/login', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        credentials: 'include', // RẤT QUAN TRỌNG: Lệnh này giúp trình duyệt tự động nhận và lưu httpOnly Cookie từ Backend
+        body: JSON.stringify({
+          username: username, // Backend của chúng ta đã code để nhận diện cả email hoặc username ở trường này
+          password: password
+        }),
+      });
+
+      const data = await response.json();
+
+      if (response.ok) {
+        localStorage.setItem('user', JSON.stringify(data.user));
+        window.dispatchEvent(new Event('auth-change'));
+        navigate('/'); 
+      } else {
+        setError(data.message || 'Login failed!');
+      }
+    } catch (err) {
+      setError('Cannot connect to the server. Please try again later.');
+    } finally {
+      setIsLoading(false);
+    }
+  };
 
   return (
     <div className="min-h-screen flex bg-white font-sans text-slate-800">
@@ -25,12 +75,23 @@ const Login = () => {
         <div className="w-full max-w-[320px] z-10">
           <h2 className="text-xl font-bold text-center mb-8 text-black">Welcome Back!</h2>
           
-          <form className="flex flex-col gap-4">
+          {/* Hiển thị thông báo lỗi nếu có */}
+          {error && (
+            <div className="mb-4 p-3 bg-red-50 text-red-600 text-xs font-semibold rounded-lg text-center border border-red-100">
+              {error}
+            </div>
+          )}
+
+          {/* Gắn hàm handleSubmit vào sự kiện onSubmit của Form */}
+          <form onSubmit={handleSubmit} className="flex flex-col gap-4">
+            
             {/* Username Input */}
             <div className="flex flex-col">
-              <label className="text-[13px] font-medium text-slate-700 mb-1 ml-2">Username:</label>
+              <label className="text-[13px] font-medium text-slate-700 mb-1 ml-2">Username or Email:</label>
               <input 
                 type="text" 
+                value={username}
+                onChange={(e) => setUsername(e.target.value)}
                 className="w-full px-4 py-2.5 rounded-full border border-indigo-200 outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 transition-all text-sm"
               />
             </div>
@@ -41,6 +102,8 @@ const Login = () => {
               <div className="relative">
                 <input 
                   type={showPassword ? "text" : "password"} 
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
                   className="w-full pl-4 pr-10 py-2.5 rounded-full border border-indigo-200 outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 transition-all text-sm"
                 />
                 <button 
@@ -55,10 +118,16 @@ const Login = () => {
 
             {/* Login Button */}
             <button 
-              type="button" 
-              className="mt-4 w-full bg-[#7281D6] hover:bg-[#5a6ac4] text-white font-medium py-2.5 rounded-full transition-colors shadow-md text-sm"
+              type="submit" 
+              disabled={isLoading}
+              className={`mt-4 w-full bg-[#7281D6] hover:bg-[#5a6ac4] text-white font-medium py-2.5 rounded-full transition-colors shadow-md text-sm flex justify-center items-center ${isLoading ? 'opacity-70 cursor-not-allowed' : ''}`}
             >
-              Login
+              {isLoading ? (
+                <svg className="animate-spin h-5 w-5 mr-2 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                  <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
+                  <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                </svg>
+              ) : 'Login'}
             </button>
           </form>
 
@@ -69,21 +138,16 @@ const Login = () => {
 
           {/* Social Login */}
           <div className="mt-6 flex justify-center gap-4">
-            {/* Nút Facebook (Dùng SVG thay cho Icon lỗi) */}
             <button className="w-8 h-8 rounded-full bg-blue-600 text-white flex items-center justify-center hover:bg-blue-700 shadow-sm transition-transform hover:scale-110">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" xmlns="http://www.w3.org/2000/svg">
                 <path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z"/>
               </svg>
             </button>
-            
-            {/* Nút Github (Dùng SVG thay cho Icon lỗi) */}
             <button className="w-8 h-8 rounded-full bg-slate-900 text-white flex items-center justify-center hover:bg-black shadow-sm transition-transform hover:scale-110">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" xmlns="http://www.w3.org/2000/svg">
                 <path d="M12 2A10 10 0 0 0 2 12c0 4.42 2.87 8.17 6.84 9.5.5.08.66-.23.66-.5v-1.69c-2.77.6-3.36-1.34-3.36-1.34-.45-1.15-1.11-1.46-1.11-1.46-.9-.62.07-.6.07-.6 1 .07 1.53 1.03 1.53 1.03.87 1.52 2.34 1.07 2.91.83.09-.65.35-1.09.63-1.34-2.22-.25-4.55-1.11-4.55-4.92 0-1.11.38-2 1.03-2.71-.1-.25-.45-1.29.1-2.64 0 0 .84-.27 2.75 1.02.79-.22 1.65-.33 2.5-.33.85 0 1.71.11 2.5.33 1.91-1.29 2.75-1.02 2.75-1.02.55 1.35.2 2.39.1 2.64.65.71 1.03 1.6 1.03 2.71 0 3.82-2.34 4.66-4.57 4.91.36.31.69.92.69 1.85V21c0 .27.16.59.67.5C19.14 20.16 22 16.42 22 12A10 10 0 0 0 12 2z"/>
               </svg>
             </button>
-
-            {/* Nút Google */}
             <button className="w-8 h-8 rounded-full bg-white border border-slate-200 flex items-center justify-center hover:bg-slate-50 shadow-sm transition-transform hover:scale-110">
               <svg width="16" height="16" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
                 <path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" fill="#4285F4"/>

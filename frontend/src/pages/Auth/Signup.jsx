@@ -1,67 +1,112 @@
 import React, { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { ChevronRight, Menu, Eye, EyeOff } from 'lucide-react';
+
 const Register = () => {
+  const navigate = useNavigate();
+
+  // 1. Khởi tạo State lưu trữ dữ liệu form
+  const [fullName, setFullName] = useState('');
+  const [username, setUsername] = useState(''); 
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
+  
+  // State quản lý UI
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+  const [error, setError] = useState('');
+  const [isLoading, setIsLoading] = useState(false);
+
+  // 2. Hàm xử lý khi bấm nút Register
+  const handleSubmit = async (e) => {
+    e.preventDefault(); // Ngăn form tự động reload trang
+    setError('');
+
+    // ĐÃ SỬA: Thêm !username vào điều kiện kiểm tra dữ liệu rỗng
+    if (!fullName || !username || !email || !password || !confirmPassword) {
+      setError('Please fill in all required fields!');
+      return;
+    }
+
+    // Kiểm tra mật khẩu khớp nhau
+    if (password !== confirmPassword) {
+      setError('Passwords do not match!');
+      return;
+    }
+
+    setIsLoading(true);
+
+    try {
+      // Gọi API Đăng ký
+      const response = await fetch('http://localhost:5000/api/v1/auth/register', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          name: fullName,
+          username: username,
+          email: email,
+          password: password,
+          // Gắn link avatar mặc định (ảnh đã lưu trong thư mục public)
+          avatar: '/default-avatar.png' 
+        }),
+      });
+
+      const data = await response.json();
+
+      if (response.ok) {
+        alert('Registration successful! Redirecting to login...');
+        navigate('/login'); // Chuyển hướng sang trang đăng nhập
+      } else {
+        setError(data.message || 'Registration failed!');
+      }
+    } catch (err) {
+      setError('Cannot connect to the server. Please try again later.');
+    } finally {
+      setIsLoading(false);
+    }
+  };
 
   return (
     <div className="min-h-screen flex bg-white font-sans text-slate-800">
       
       {/* 1. CỘT TRÁI: HÌNH ẢNH MINH HỌA */}
       <div className="hidden md:flex flex-1 bg-white justify-center items-center relative overflow-hidden">
-        {/* Dải nền màu tím chảy từ trên xuống */}
         <div className="absolute top-0 left-16 w-[260px] h-[75vh] bg-[#A5B4FC] rounded-b-[120px] shadow-lg z-0"></div>
-
-        {/* Container khối 3D */}
         <div className="relative w-[500px] h-[500px] flex justify-center items-center transform scale-90 lg:scale-100 z-10 perspective-1000">
-          
           <div className="relative z-10 transform translate-y-8">
-            {/* Main Screen */}
             <div className="w-[340px] h-[220px] bg-[#8A98E8] rounded-[20px] shadow-2xl flex overflow-hidden border-b-[6px] border-r-[4px] border-[#7281D6]">
-              {/* Sidebar (Phần tối bên trái màn hình) */}
               <div className="w-[90px] h-full bg-[#2E2856] p-4 flex flex-col gap-4">
-                {/* 3 chấm Window controls */}
                 <div className="flex gap-1.5">
                   <div className="w-2.5 h-2.5 rounded-full bg-red-400"></div>
                   <div className="w-2.5 h-2.5 rounded-full bg-yellow-400"></div>
                   <div className="w-2.5 h-2.5 rounded-full bg-green-400"></div>
                 </div>
-                {/* Avatar tròn */}
                 <div className="w-10 h-10 rounded-full bg-gradient-to-br from-[#A7E8D8] to-blue-200 border-2 border-[#8A98E8] mx-auto mt-2 shadow-inner"></div>
-                {/* Các dòng gạch ngang giả lập UI */}
                 <div className="w-8 h-1.5 bg-[#8A98E8] rounded-full mx-auto mt-2"></div>
                 <div className="w-12 h-2 bg-slate-300 rounded-full mx-auto"></div>
                 <div className="w-6 h-2 bg-yellow-400 rounded-full mx-auto mt-4"></div>
               </div>
-
-              {/* Inner screen content (Phần sáng bên phải) */}
               <div className="flex-1 p-5 relative flex flex-col items-center justify-end">
                 <div className="w-full h-full border-2 border-[#A5B4FC] bg-[#9fa8da] rounded-xl flex items-center justify-center relative overflow-hidden shadow-inner">
-                    {/* Hiệu ứng bóng phản chiếu ánh sáng */}
                     <div className="absolute top-0 right-0 w-32 h-full bg-white opacity-[0.03] transform skew-x-12"></div>
                     <div className="w-16 h-2 bg-[#8A98E8] rounded-full absolute bottom-8 opacity-60"></div>
                 </div>
-                {/* Nút nguồn (Power button dot) */}
                 <div className="absolute bottom-2.5 right-4 w-4 h-4 bg-[#7281D6] rounded-full"></div>
               </div>
             </div>
-
-            {/* Chân đế màn hình (Stand) */}
             <div className="flex flex-col items-center">
               <div className="w-[40px] h-[30px] bg-[#e2e8f0] border-x-4 border-slate-300"></div>
               <div className="w-[120px] h-[10px] bg-[#cbd5e1] rounded-t-lg shadow-md border-b-[4px] border-slate-300"></div>
             </div>
-
-            {/* Thẻ Chart màu xanh ngọc bay lơ lửng */}
             <div className="absolute -top-10 -right-8 w-[170px] h-[110px] bg-[#A7E8D8] rounded-[20px] shadow-2xl border-b-[6px] border-[#89d4c2] p-4 flex flex-col transform rotate-6 animate-bounce" style={{ animationDuration: '5s' }}>
               <div className="w-10 h-2.5 bg-yellow-400 rounded-full mb-3 shadow-sm"></div>
-              {/* Vẽ biểu đồ núi bằng SVG */}
               <div className="flex-1 relative overflow-hidden rounded-b-lg">
                 <svg viewBox="0 0 100 50" className="absolute bottom-0 w-full h-[60px] preserve-aspect-ratio-none fill-white drop-shadow-md">
                   <path d="M0,50 L0,30 L35,45 L70,10 L100,25 L100,50 Z" />
                 </svg>
-                {/* Gạch ngang nhỏ dưới đáy chart */}
                 <div className="w-12 h-1.5 bg-[#89d4c2] rounded-full absolute bottom-2 left-1/2 transform -translate-x-1/2"></div>
               </div>
             </div>
@@ -72,7 +117,6 @@ const Register = () => {
       {/* 2. CỘT PHẢI: FORM ĐĂNG KÝ */}
       <div className="flex-1 flex flex-col justify-center items-center relative overflow-hidden bg-white z-10 shadow-[-10px_0_20px_rgba(0,0,0,0.02)]">
         
-        {/* Nút quay lại trang chủ (Góc phải trên) */}
         <div className="absolute top-6 right-6 z-20">
             <Link to="/" className="text-sm font-semibold text-indigo-600 hover:text-indigo-800 flex items-center gap-1">
                 Back to Home &rarr;
@@ -82,50 +126,89 @@ const Register = () => {
         <div className="w-full max-w-[340px] z-10 px-4">
           <h2 className="text-[19px] font-bold text-center mb-6 text-black">Please Fill out form to Register!</h2>
           
-          <form className="flex flex-col gap-3.5">
-            {/* Input Full Name */}
+          {/* Hiển thị thông báo lỗi nếu có */}
+          {error && (
+            <div className="mb-4 p-3 bg-red-50 text-red-600 text-xs font-semibold rounded-lg text-center border border-red-100">
+              {error}
+            </div>
+          )}
+
+          {/* Gắn sự kiện onSubmit vào thẻ form */}
+          <form onSubmit={handleSubmit} className="flex flex-col gap-3.5">
+            
             <div className="flex flex-col">
-              <label className="text-[13px] font-medium text-slate-700 mb-1 ml-2">Full name:</label>
-              <input type="text" className="w-full px-4 py-2 rounded-full border border-indigo-200 outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 transition-all text-sm"/>
+              <label className="text-[13px] font-medium text-slate-700 mb-1 ml-2">Full name: <span className="text-red-500">*</span></label>
+              <input 
+                type="text" 
+                value={fullName}
+                onChange={(e) => setFullName(e.target.value)}
+                className="w-full px-4 py-2 rounded-full border border-indigo-200 outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 transition-all text-sm"
+              />
             </div>
 
-            {/* Input Username */}
+            {/* ĐÃ SỬA: Thêm dấu * đỏ để báo hiệu đây là trường bắt buộc */}
             <div className="flex flex-col">
-              <label className="text-[13px] font-medium text-slate-700 mb-1 ml-2">Username:</label>
-              <input type="text" className="w-full px-4 py-2 rounded-full border border-indigo-200 outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 transition-all text-sm"/>
+              <label className="text-[13px] font-medium text-slate-700 mb-1 ml-2">Username: <span className="text-red-500">*</span></label>
+              <input 
+                type="text" 
+                value={username}
+                onChange={(e) => setUsername(e.target.value)}
+                className="w-full px-4 py-2 rounded-full border border-indigo-200 outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 transition-all text-sm"
+              />
             </div>
 
-            {/* Input Email */}
             <div className="flex flex-col">
-              <label className="text-[13px] font-medium text-slate-700 mb-1 ml-2">Email:</label>
-              <input type="email" className="w-full px-4 py-2 rounded-full border border-indigo-200 outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 transition-all text-sm"/>
+              <label className="text-[13px] font-medium text-slate-700 mb-1 ml-2">Email: <span className="text-red-500">*</span></label>
+              <input 
+                type="email" 
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                className="w-full px-4 py-2 rounded-full border border-indigo-200 outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 transition-all text-sm"
+              />
             </div>
 
-            {/* Input Password */}
             <div className="flex flex-col relative">
-              <label className="text-[13px] font-medium text-slate-700 mb-1 ml-2">Password:</label>
+              <label className="text-[13px] font-medium text-slate-700 mb-1 ml-2">Password: <span className="text-red-500">*</span></label>
               <div className="relative">
-                <input type={showPassword ? "text" : "password"} className="w-full pl-4 pr-10 py-2 rounded-full border border-indigo-200 outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 transition-all text-sm"/>
+                <input 
+                  type={showPassword ? "text" : "password"} 
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  className="w-full pl-4 pr-10 py-2 rounded-full border border-indigo-200 outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 transition-all text-sm"
+                />
                 <button type="button" onClick={() => setShowPassword(!showPassword)} className="absolute right-3 top-1/2 transform -translate-y-1/2 text-slate-500 hover:text-slate-700">
                   {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
                 </button>
               </div>
             </div>
 
-            {/* Input Confirm Password */}
             <div className="flex flex-col relative">
-              <label className="text-[13px] font-medium text-slate-700 mb-1 ml-2">Confirm Password:</label>
+              <label className="text-[13px] font-medium text-slate-700 mb-1 ml-2">Confirm Password: <span className="text-red-500">*</span></label>
               <div className="relative">
-                <input type={showConfirmPassword ? "text" : "password"} className="w-full pl-4 pr-10 py-2 rounded-full border border-indigo-200 outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 transition-all text-sm"/>
+                <input 
+                  type={showConfirmPassword ? "text" : "password"} 
+                  value={confirmPassword}
+                  onChange={(e) => setConfirmPassword(e.target.value)}
+                  className="w-full pl-4 pr-10 py-2 rounded-full border border-indigo-200 outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 transition-all text-sm"
+                />
                 <button type="button" onClick={() => setShowConfirmPassword(!showConfirmPassword)} className="absolute right-3 top-1/2 transform -translate-y-1/2 text-slate-500 hover:text-slate-700">
                   {showConfirmPassword ? <EyeOff size={18} /> : <Eye size={18} />}
                 </button>
               </div>
             </div>
 
-            {/* Nút Register */}
-            <button type="button" className="mt-3 w-full bg-[#B5C0F6] hover:bg-[#A5B4FC] text-slate-900 font-bold py-2.5 rounded-full transition-colors shadow-sm text-sm">
-              Register
+            {/* Nút Submit */}
+            <button 
+              type="submit" 
+              disabled={isLoading}
+              className={`mt-3 w-full bg-[#B5C0F6] hover:bg-[#A5B4FC] text-slate-900 font-bold py-2.5 rounded-full transition-colors shadow-sm text-sm flex justify-center items-center ${isLoading ? 'opacity-70 cursor-not-allowed' : ''}`}
+            >
+              {isLoading ? (
+                <svg className="animate-spin h-5 w-5 mr-2 text-indigo-600" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                  <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
+                  <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                </svg>
+              ) : 'Register'}
             </button>
           </form>
 
