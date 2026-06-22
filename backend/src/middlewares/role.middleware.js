@@ -3,7 +3,7 @@ const pool = require('../config/database');
 
 const isBoardOwner = async (req, res, next) => {
   try {
-    const boardId = req.body.boardId || req.query.boardId || req.params.boardId; 
+    const boardId = req.body.boardId || req.query.boardId || req.params.boardId || req.params.id; 
     
     if (!boardId) return res.status(400).json({ message: "Thiếu boardId để kiểm tra quyền" });
 

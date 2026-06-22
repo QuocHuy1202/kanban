@@ -84,22 +84,62 @@ const createBoard = async (req, res) => {
 
 const addMember = async (req, res) => {
   try {
-    const { boardId, email } = req.body;
+    const { id } = req.params; // boardId
+    const { email } = req.body;
 
-    // Tìm user theo email
-    const user = await pool.query('SELECT id FROM users WHERE email = $1', [email]);
-    if (user.rows.length === 0) return res.status(404).json({ message: "Email không tồn tại trên hệ thống!" });
+    // 1. Tìm user theo email
+    const userResult = await pool.query('SELECT id, name, avatar, email FROM users WHERE email = $1', [email]);
+    if (userResult.rows.length === 0) return res.status(404).json({ message: "Không tìm thấy người dùng với email này!" });
+    
+    const userToAdd = userResult.rows[0];
 
-    const userId = user.rows[0].id;
+    // 2. Kiểm tra xem user có phải là owner không (Owner thì không cần add vào bảng members)
+    const boardResult = await pool.query('SELECT owner_id FROM boards WHERE id = $1', [id]);
+    if (boardResult.rows[0].owner_id === userToAdd.id) {
+      return res.status(400).json({ message: "Người này đã là Chủ bảng (Owner) rồi!" });
+    }
 
-    // Thêm vào bảng members
-    await pool.query('INSERT INTO board_members (board_id, user_id) VALUES ($1, $2) ON CONFLICT DO NOTHING', [boardId, userId]);
+    // 3. Kiểm tra xem đã là thành viên chưa
+    const checkMember = await pool.query('SELECT * FROM board_members WHERE board_id = $1 AND user_id = $2', [id, userToAdd.id]);
+    if (checkMember.rows.length > 0) return res.status(400).json({ message: "Người này đã có trong bảng!" });
 
-    res.status(200).json({ message: "Đã thêm thành viên vào bảng!" });
+    // 4. Thêm vào bảng
+    await pool.query('INSERT INTO board_members (board_id, user_id) VALUES ($1, $2)', [id, userToAdd.id]);
+
+    res.status(200).json({ message: "Đã thêm thành viên!", member: userToAdd });
   } catch (error) {
     res.status(500).json({ error: error.message });
   }
 };
 
+const removeMember = async (req, res) => {
+  try {
+    const { id, userId } = req.params;
+    await pool.query('DELETE FROM board_members WHERE board_id = $1 AND user_id = $2', [id, userId]);
+    res.status(200).json({ message: "Đã xóa thành viên khỏi bảng!" });
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+};
+const getAllBoards = async (req, res) => {
+  try {
+    const userId = req.user.id; // Lấy ID của user đang đăng nhập từ token
 
-module.exports = { getBoardDetails, createBoard, addMember };
+    // Lấy các bảng mà user làm Chủ (Owner) HOẶC làm Thành viên (Member)
+    const query = `
+      SELECT DISTINCT b.*, u.name as owner_name 
+      FROM boards b
+      JOIN users u ON b.owner_id = u.id
+      LEFT JOIN board_members bm ON b.id = bm.board_id
+      WHERE b.owner_id = $1 OR bm.user_id = $1
+      ORDER BY b.created_at DESC
+    `;
+    const { rows } = await pool.query(query, [userId]);
+
+    res.status(200).json(rows);
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+};
+
+module.exports = { getBoardDetails, createBoard, addMember,removeMember, getAllBoards };

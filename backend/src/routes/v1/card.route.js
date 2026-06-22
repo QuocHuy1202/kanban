@@ -14,5 +14,6 @@ router.delete('/:id', isBoardOwner, cardController.deleteCard);
 // Comments
 router.get('/:id/comments', cardController.getComments);
 router.post('/:id/comments', cardController.createComment);
-
+router.post('/:id/assignees', cardController.addAssignee);
+router.delete('/:id/assignees/:userId', cardController.removeAssignee);
 module.exports = router;

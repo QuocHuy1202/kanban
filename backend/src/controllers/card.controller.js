@@ -106,6 +106,37 @@ const createComment = async (req, res) => {
     res.status(500).json({ error: error.message });
   }
 };
+const addAssignee = async (req, res) => {
+  try {
+    const { id } = req.params; // cardId
+    const { userId } = req.body;
 
-// Nhớ export ra: 
-module.exports = { moveCard, deleteCard, createCard, updateCardDetails, getComments, createComment };
+    // Kiểm tra xem user này đã được gán vào thẻ chưa
+    const check = await pool.query('SELECT * FROM card_assignees WHERE card_id = $1 AND user_id = $2', [id, userId]);
+    if (check.rows.length > 0) {
+      return res.status(400).json({ message: "Người dùng này đã có trong thẻ!" });
+    }
+
+    // Gán user vào thẻ
+    await pool.query('INSERT INTO card_assignees (card_id, user_id) VALUES ($1, $2)', [id, userId]);
+    
+    // Lấy thông tin user vừa gán để trả về cho Frontend hiển thị avatar
+    const user = await pool.query('SELECT id, name, avatar FROM users WHERE id = $1', [userId]);
+
+    res.status(200).json({ message: "Đã gán thành viên", assignee: user.rows[0] });
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+};
+
+const removeAssignee = async (req, res) => {
+  try {
+    const { id, userId } = req.params;
+    await pool.query('DELETE FROM card_assignees WHERE card_id = $1 AND user_id = $2', [id, userId]);
+    res.status(200).json({ message: "Đã gỡ thành viên khỏi thẻ" });
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+};
+
+module.exports = { moveCard, deleteCard, createCard, updateCardDetails, getComments, createComment, removeAssignee, addAssignee };
